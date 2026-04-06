@@ -1,0 +1,43 @@
+# deploy.yml — запускается только после успешного CI
+# Задача: собрать Docker образы и задеплоить на сервер
+
+name: CD — Deploy
+
+on:
+  push:
+    branches: [main]  # только в main ветку
+
+jobs:
+  deploy:
+    name: Deploy to Server
+    runs-on: ubuntu-latest
+    # Запускаем только если CI прошёл успешно
+    needs: []  # можно указать needs: [test] если в одном файле
+
+    steps:
+      # 1. Скачиваем код
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 2. Подключаемся к серверу по SSH и деплоим
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host:     ${{ secrets.SERVER_HOST }}      # IP сервера
+          username: ${{ secrets.SERVER_USER }}      # пользователь (ubuntu)
+          key:      ${{ secrets.SERVER_SSH_KEY }}   # приватный SSH ключ
+          script: |
+            # Всё что ниже выполняется НА твоём Ubuntu сервере
+
+            # Переходим в папку проекта
+            cd /opt/todo-app
+
+            # Скачиваем последний код
+            git pull origin main
+
+            # Пересобираем и перезапускаем контейнеры
+            docker compose down
+            docker compose up --build -d
+
+            # Проверяем что всё запустилось
+            docker compose ps
