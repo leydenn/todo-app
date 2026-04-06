@@ -67,11 +67,8 @@ jobs:
 
       - name: 🐳 Deploy with Docker Compose
         run: |
-          # Эти команды выполняются прямо на сервере
-          cd /opt/todo-app
-
-          # Подтягиваем последний код
-          git pull origin main
+          # $GITHUB_WORKSPACE — папка куда checkout скачал код
+          cd $GITHUB_WORKSPACE
 
           # Пересобираем и перезапускаем контейнеры
           docker compose down
