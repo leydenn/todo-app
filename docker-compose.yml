@@ -1,0 +1,62 @@
+# docker-compose.yml — описывает все сервисы приложения
+# и как они связаны между собой
+# Запуск: docker compose up
+
+version: '3.8'
+
+services:
+
+  # ── База данных ─────────────────────────────────
+  postgres:
+    image: postgres:15-alpine        # готовый образ PostgreSQL
+    container_name: todo_postgres
+    environment:
+      POSTGRES_DB:       todoapp
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: yourpassword
+    volumes:
+      # Данные БД сохраняются на диске даже после удаления контейнера
+      - postgres_data:/var/lib/postgresql/data
+      # Автоматически выполняем наш SQL при первом запуске
+      - ./backend/sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5433:5432"    # хост:контейнер
+    healthcheck:
+      # Проверяем что PostgreSQL готов принимать запросы
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ── Backend ─────────────────────────────────────
+  backend:
+    build: ./backend                 # собираем из нашего Dockerfile
+    container_name: todo_backend
+    environment:
+      DB_HOST:     postgres          # имя сервиса = хостнейм внутри сети Docker
+      DB_PORT:     5432
+      DB_NAME:     todoapp
+      DB_USER:     postgres
+      DB_PASSWORD: yourpassword
+      PORT:        3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy   # ждём пока PostgreSQL будет готов
+    # volumes для горячей перезагрузки кода в разработке
+    volumes:
+      - ./backend/src:/app/src
+
+  # ── Frontend ────────────────────────────────────
+  frontend:
+    build: ./frontend
+    container_name: todo_frontend
+    ports:
+      - "70:80"
+    depends_on:
+      - backend
+
+# Именованный volume — данные живут отдельно от контейнеров
+volumes:
+  postgres_data:

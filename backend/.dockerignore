@@ -1,0 +1,6 @@
+# Создаём .dockerignore — как .gitignore но для Docker
+# Не копируем лишнее в образ
+node_modules
+.env
+*.log
+.git
